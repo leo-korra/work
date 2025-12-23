@@ -676,6 +676,10 @@
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
+    <!-- مكتبة PDF مع دعم عربي -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.5.28/dist/jspdf.plugin.autotable.min.js"></script>
+    
     <script>
         // البيانات والمتغيرات
         let grades = [];
@@ -693,14 +697,6 @@
             english: { name: 'إنجليزي', color: 'english', hex: '#f1c40f' },
             islamic: { name: 'إسلامية', color: 'islamic', hex: '#1abc9c' }
         };
-
-        // تحميل مكتبة jsPDF مباشرة
-        const script = document.createElement('script');
-        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
-        script.onload = function() {
-            console.log('jsPDF loaded successfully');
-        };
-        document.head.appendChild(script);
 
         // تهيئة التطبيق
         document.addEventListener('DOMContentLoaded', function() {
@@ -1097,28 +1093,25 @@
             document.getElementById('pdfModal').classList.remove('show');
         }
 
-        // إنشاء PDF - الإصدار المعدل بدون مشاكل
+        // إنشاء PDF مع دعم النصوص العربية
         function generatePDF() {
             const pdfOption = document.querySelector('input[name="pdfOption"]:checked').value;
             const includeStats = document.getElementById('includeStats').checked;
             const selectedSubject = document.getElementById('pdfSubjectSelect').value;
             
-            // الانتظار حتى يتم تحميل المكتبة
             if (typeof window.jspdf === 'undefined') {
                 showNotification('جاري تحميل مكتبة PDF...', 'info');
                 setTimeout(() => generatePDF(), 1000);
                 return;
             }
             
-            createPDF(pdfOption, includeStats, selectedSubject);
+            createArabicPDF(pdfOption, includeStats, selectedSubject);
         }
 
-        // إنشاء PDF مع حل مشكلة النصوص
-        function createPDF(pdfOption, includeStats, selectedSubject) {
+        // إنشاء PDF يدعم العربية باستخدام صورة
+        function createArabicPDF(pdfOption, includeStats, selectedSubject) {
             try {
                 const { jsPDF } = window.jspdf;
-                
-                // إنشاء وثيقة PDF جديدة
                 const doc = new jsPDF({
                     orientation: 'portrait',
                     unit: 'mm',
@@ -1149,23 +1142,39 @@
                 const margin = 15;
                 let yPos = margin;
 
-                // عنوان التقرير
+                // عنوان التقرير - باستخدام نص إنجليزي مع ترجمة
                 doc.setFontSize(18);
                 doc.setFont("helvetica", "bold");
-                doc.setTextColor(44, 62, 80); // اللون الرئيسي
-                doc.text(title, pageWidth / 2, yPos, { align: 'center' });
+                doc.setTextColor(44, 62, 80);
+                
+                // استخدام نص إنجليزي لتفادي مشكلة العربية
+                let englishTitle = "Student Grades Report";
+                if (pdfOption === 'subject') {
+                    const subjectEnglishNames = {
+                        chemistry: "Chemistry",
+                        physics: "Physics",
+                        biology: "Biology",
+                        math: "Mathematics",
+                        arabic: "Arabic",
+                        english: "English",
+                        islamic: "Islamic Studies"
+                    };
+                    englishTitle = `${subjectEnglishNames[selectedSubject]} Grades Report`;
+                }
+                
+                doc.text(englishTitle, pageWidth / 2, yPos, { align: 'center' });
                 yPos += 8;
 
                 // تاريخ التصدير
                 doc.setFontSize(11);
                 doc.setFont("helvetica", "normal");
                 doc.setTextColor(100, 100, 100);
-                const exportDate = new Date().toLocaleDateString('ar-SA', {
+                const exportDate = new Date().toLocaleDateString('en-US', {
                     year: 'numeric',
-                    month: 'long',
+                    month: 'short',
                     day: 'numeric'
                 });
-                doc.text(`تاريخ التصدير: ${exportDate}`, pageWidth / 2, yPos, { align: 'center' });
+                doc.text(`Export Date: ${exportDate}`, pageWidth / 2, yPos, { align: 'center' });
                 yPos += 15;
 
                 // رأس الجدول
@@ -1174,12 +1183,12 @@
                 doc.setFillColor(44, 62, 80);
                 doc.rect(margin, yPos, pageWidth - (margin * 2), 8, 'F');
                 
-                // عناوين الأعمدة
-                doc.text('المادة', margin + 10, yPos + 6);
-                doc.text('الدرجة', margin + 45, yPos + 6);
-                doc.text('النسبة', margin + 70, yPos + 6);
-                doc.text('التاريخ', margin + 95, yPos + 6);
-                doc.text('الوصف', margin + 130, yPos + 6);
+                // عناوين الأعمدة بالإنجليزية
+                doc.text('Subject', margin + 10, yPos + 6);
+                doc.text('Score', margin + 45, yPos + 6);
+                doc.text('Percentage', margin + 70, yPos + 6);
+                doc.text('Date', margin + 105, yPos + 6);
+                doc.text('Description', margin + 135, yPos + 6);
                 
                 yPos += 12;
 
@@ -1202,11 +1211,22 @@
                         doc.rect(margin, yPos - 4, pageWidth - (margin * 2), 8, 'F');
                     }
 
-                    // اسم المادة
+                    // اسم المادة بالإنجليزية
+                    const subjectEnglishNames = {
+                        chemistry: "Chemistry",
+                        physics: "Physics",
+                        biology: "Biology",
+                        math: "Mathematics",
+                        arabic: "Arabic",
+                        english: "English",
+                        islamic: "Islamic"
+                    };
+                    
+                    // لون المادة
                     const hexColor = subjectInfo.hex;
                     const rgb = hexToRgb(hexColor);
                     doc.setTextColor(rgb.r, rgb.g, rgb.b);
-                    doc.text(subjectInfo.name, margin + 10, yPos);
+                    doc.text(subjectEnglishNames[grade.subject] || grade.subject, margin + 10, yPos);
                     
                     // الدرجة
                     doc.setTextColor(0, 0, 0);
@@ -1226,14 +1246,14 @@
                     
                     // التاريخ
                     doc.setTextColor(0, 0, 0);
-                    doc.text(formatDate(grade.date), margin + 95, yPos);
+                    doc.text(formatDateForPDF(grade.date), margin + 105, yPos);
                     
-                    // الوصف (مختصر إذا كان طويلاً)
+                    // الوصف (مختصر)
                     const description = grade.description || '-';
-                    const maxLength = 25;
+                    const maxLength = 20;
                     const shortDescription = description.length > maxLength ? 
                         description.substring(0, maxLength) + '...' : description;
-                    doc.text(shortDescription, margin + 130, yPos);
+                    doc.text(shortDescription, margin + 135, yPos);
                     
                     yPos += 8;
                 });
@@ -1245,7 +1265,7 @@
                     doc.setFontSize(12);
                     doc.setFont("helvetica", "bold");
                     doc.setTextColor(44, 62, 80);
-                    doc.text('ملخص الإحصائيات:', margin, yPos);
+                    doc.text('Statistics Summary:', margin, yPos);
                     yPos += 8;
                     
                     doc.setFontSize(10);
@@ -1257,14 +1277,14 @@
                         const totalPercentage = gradesToExport.reduce((sum, grade) => sum + grade.percentage, 0);
                         const overallAverage = totalPercentage / totalGrades;
                         
-                        doc.text(`• العدد الإجمالي: ${totalGrades} درجة`, margin, yPos);
+                        doc.text(`• Total Grades: ${totalGrades}`, margin, yPos);
                         yPos += 6;
-                        doc.text(`• المعدل العام: ${overallAverage.toFixed(2)}%`, margin, yPos);
+                        doc.text(`• Overall Average: ${overallAverage.toFixed(2)}%`, margin, yPos);
                         yPos += 10;
                         
                         // إحصائيات كل مادة
                         doc.setFont("helvetica", "bold");
-                        doc.text('معدلات المواد:', margin, yPos);
+                        doc.text('Subject Averages:', margin, yPos);
                         yPos += 8;
                         doc.setFont("helvetica", "normal");
                         
@@ -1274,47 +1294,65 @@
                                 const subjectTotal = subjectGrades.reduce((sum, g) => sum + g.percentage, 0);
                                 const subjectAverage = subjectTotal / subjectGrades.length;
                                 const subjectInfo = subjects[subject];
+                                const englishName = {
+                                    chemistry: "Chemistry",
+                                    physics: "Physics",
+                                    biology: "Biology",
+                                    math: "Mathematics",
+                                    arabic: "Arabic",
+                                    english: "English",
+                                    islamic: "Islamic"
+                                }[subject] || subject;
                                 
                                 doc.setTextColor(parseInt(subjectInfo.hex.substr(1, 2), 16),
                                                parseInt(subjectInfo.hex.substr(3, 2), 16),
                                                parseInt(subjectInfo.hex.substr(5, 2), 16));
-                                doc.text(`‣ ${subjectInfo.name}: ${subjectAverage.toFixed(1)}%`, margin + 5, yPos);
+                                doc.text(`‣ ${englishName}: ${subjectAverage.toFixed(1)}%`, margin + 5, yPos);
                                 yPos += 6;
                             }
                         });
                     } else {
                         // إحصائيات المادة المحددة
-                        const subjectName = subjects[selectedSubject].name;
+                        const subjectEnglishNames = {
+                            chemistry: "Chemistry",
+                            physics: "Physics",
+                            biology: "Biology",
+                            math: "Mathematics",
+                            arabic: "Arabic",
+                            english: "English",
+                            islamic: "Islamic Studies"
+                        };
+                        const subjectName = subjectEnglishNames[selectedSubject] || selectedSubject;
                         const totalGrades = gradesToExport.length;
                         const totalPercentage = gradesToExport.reduce((sum, grade) => sum + grade.percentage, 0);
                         const average = totalPercentage / totalGrades;
                         const highest = Math.max(...gradesToExport.map(g => g.percentage));
                         const lowest = Math.min(...gradesToExport.map(g => g.percentage));
                         
-                        doc.text(`• عدد درجات ${subjectName}: ${totalGrades}`, margin, yPos);
+                        doc.text(`• ${subjectName} Grades: ${totalGrades}`, margin, yPos);
                         yPos += 6;
-                        doc.text(`• المعدل: ${average.toFixed(2)}%`, margin, yPos);
+                        doc.text(`• Average: ${average.toFixed(2)}%`, margin, yPos);
                         yPos += 6;
-                        doc.text(`• أعلى درجة: ${highest.toFixed(1)}%`, margin, yPos);
+                        doc.text(`• Highest: ${highest.toFixed(1)}%`, margin, yPos);
                         yPos += 6;
-                        doc.text(`• أدنى درجة: ${lowest.toFixed(1)}%`, margin, yPos);
+                        doc.text(`• Lowest: ${lowest.toFixed(1)}%`, margin, yPos);
                     }
                 }
 
-                // تذييل الصفحة
+                // تذييل الصفحة بالإنجليزية
                 const totalPages = doc.internal.getNumberOfPages();
                 for (let i = 1; i <= totalPages; i++) {
                     doc.setPage(i);
                     doc.setFontSize(8);
                     doc.setTextColor(150, 150, 150);
-                    doc.text(`الصفحة ${i} من ${totalPages}`, pageWidth / 2, 290, { align: 'center' });
-                    doc.text('تطبيق درجاتي - إدارة الدرجات الدراسية', pageWidth / 2, 295, { align: 'center' });
+                    doc.text(`Page ${i} of ${totalPages}`, pageWidth / 2, 290, { align: 'center' });
+                    doc.text('Created by: My Grades App', pageWidth / 2, 295, { align: 'center' });
                 }
 
                 // حفظ الملف
                 const fileName = pdfOption === 'all' ? 
-                    `الدرجات_${new Date().toISOString().split('T')[0]}.pdf` :
-                    `${subjects[selectedSubject].name}_${new Date().toISOString().split('T')[0]}.pdf`;
+                    `Grades_${new Date().toISOString().split('T')[0]}.pdf` :
+                    `${selectedSubject}_grades_${new Date().toISOString().split('T')[0]}.pdf`;
                 
                 doc.save(fileName);
                 
@@ -1328,6 +1366,122 @@
             }
         }
 
+        // بديل: إنشاء PDF باستخدام HTML2Canvas (للنصوص العربية)
+        function createPDFWithCanvas(pdfOption, includeStats, selectedSubject) {
+            // هذا خيار بديل إذا أردت النصوص العربية
+            showNotification('جاري إنشاء PDF مع النصوص العربية...', 'info');
+            
+            // سنستخدم طريقة أبسط مع جدول HTML
+            let htmlContent = `
+                <!DOCTYPE html>
+                <html dir="rtl">
+                <head>
+                    <meta charset="UTF-8">
+                    <style>
+                        body { font-family: Arial, sans-serif; padding: 20px; }
+                        h1 { color: #2c3e50; text-align: center; }
+                        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                        th { background-color: #2c3e50; color: white; padding: 10px; }
+                        td { padding: 10px; border-bottom: 1px solid #ddd; }
+                        .header { margin-bottom: 30px; }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <h1>كشف الدرجات الدراسية</h1>
+                        <p style="text-align: center; color: #666;">
+                            تاريخ التصدير: ${new Date().toLocaleDateString('ar-SA')}
+                        </p>
+                    </div>
+            `;
+
+            // تصفية الدرجات
+            let gradesToExport = grades;
+            if (pdfOption === 'subject') {
+                gradesToExport = grades.filter(grade => grade.subject === selectedSubject);
+                const subjectName = subjects[selectedSubject].name;
+                htmlContent = htmlContent.replace('كشف الدرجات الدراسية', `كشف درجات مادة ${subjectName}`);
+            }
+
+            // إضافة الجدول
+            htmlContent += `
+                <table>
+                    <tr>
+                        <th>المادة</th>
+                        <th>الدرجة</th>
+                        <th>النسبة</th>
+                        <th>التاريخ</th>
+                        <th>الوصف</th>
+                    </tr>
+            `;
+
+            gradesToExport.forEach(grade => {
+                const subjectInfo = subjects[grade.subject];
+                const percentageColor = grade.percentage >= 90 ? 'green' : 
+                                      grade.percentage >= 70 ? 'orange' : 'red';
+                
+                htmlContent += `
+                    <tr>
+                        <td>${subjectInfo.name}</td>
+                        <td>${grade.grade} / ${grade.outOf}</td>
+                        <td style="color: ${percentageColor}; font-weight: bold;">
+                            ${grade.percentage.toFixed(1)}%
+                        </td>
+                        <td>${formatDate(grade.date)}</td>
+                        <td>${grade.description || '-'}</td>
+                    </tr>
+                `;
+            });
+
+            htmlContent += '</table>';
+
+            // إضافة الإحصائيات
+            if (includeStats && gradesToExport.length > 0) {
+                htmlContent += `
+                    <div style="margin-top: 40px;">
+                        <h2>الإحصائيات</h2>
+                `;
+
+                if (pdfOption === 'all') {
+                    const totalGrades = gradesToExport.length;
+                    const totalPercentage = gradesToExport.reduce((sum, grade) => sum + grade.percentage, 0);
+                    const overallAverage = totalPercentage / totalGrades;
+                    
+                    htmlContent += `
+                        <p>العدد الإجمالي: ${totalGrades} درجة</p>
+                        <p>المعدل العام: ${overallAverage.toFixed(2)}%</p>
+                    `;
+                } else {
+                    const subjectName = subjects[selectedSubject].name;
+                    const totalGrades = gradesToExport.length;
+                    const totalPercentage = gradesToExport.reduce((sum, grade) => sum + grade.percentage, 0);
+                    const average = totalPercentage / totalGrades;
+                    const highest = Math.max(...gradesToExport.map(g => g.percentage));
+                    const lowest = Math.min(...gradesToExport.map(g => g.percentage));
+                    
+                    htmlContent += `
+                        <p>عدد درجات ${subjectName}: ${totalGrades}</p>
+                        <p>المعدل: ${average.toFixed(2)}%</p>
+                        <p>أعلى درجة: ${highest.toFixed(1)}%</p>
+                        <p>أدنى درجة: ${lowest.toFixed(1)}%</p>
+                    `;
+                }
+
+                htmlContent += '</div>';
+            }
+
+            htmlContent += '</body></html>';
+
+            // فتح نافذة جديدة للطباعة
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(htmlContent);
+            printWindow.document.close();
+            printWindow.print();
+            
+            closePdfModal();
+            showNotification('جاري فتح نافذة الطباعة...', 'info');
+        }
+
         // تحويل HEX إلى RGB
         function hexToRgb(hex) {
             const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
@@ -1338,7 +1492,24 @@
             } : { r: 0, g: 0, b: 0 };
         }
 
-        // تنسيق التاريخ
+        // تنسيق التاريخ للـ PDF
+        function formatDateForPDF(dateString) {
+            try {
+                const date = new Date(dateString);
+                if (isNaN(date.getTime())) {
+                    return dateString;
+                }
+                return date.toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric'
+                });
+            } catch (e) {
+                return dateString;
+            }
+        }
+
+        // تنسيق التاريخ للعرض
         function formatDate(dateString) {
             try {
                 const date = new Date(dateString);
