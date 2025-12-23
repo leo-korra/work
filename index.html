@@ -27,6 +27,13 @@
             --transition: all 0.3s ease;
             --danger-color: #e74c3c;
             --warning-color: #f39c12;
+            --math-color: #1976d2;
+            --science-color: #388e3c;
+            --arabic-color: #f57c00;
+            --english-color: #7b1fa2;
+            --history-color: #00796b;
+            --geography-color: #ff8f00;
+            --religion-color: #c2185b;
         }
 
         body {
@@ -296,13 +303,13 @@
             display: inline-block;
         }
 
-        .math { background-color: #e3f2fd; color: #1976d2; }
-        .science { background-color: #e8f5e9; color: #388e3c; }
-        .arabic { background-color: #fff3e0; color: #f57c00; }
-        .english { background-color: #f3e5f5; color: #7b1fa2; }
-        .history { background-color: #e0f2f1; color: #00796b; }
-        .geography { background-color: #fff8e1; color: #ff8f00; }
-        .religion { background-color: #fce4ec; color: #c2185b; }
+        .math { background-color: #e3f2fd; color: var(--math-color); }
+        .science { background-color: #e8f5e9; color: var(--science-color); }
+        .arabic { background-color: #fff3e0; color: var(--arabic-color); }
+        .english { background-color: #f3e5f5; color: var(--english-color); }
+        .history { background-color: #e0f2f1; color: var(--history-color); }
+        .geography { background-color: #fff8e1; color: var(--geography-color); }
+        .religion { background-color: #fce4ec; color: var(--religion-color); }
 
         .action-buttons {
             display: flex;
@@ -383,19 +390,67 @@
             color: var(--border-color);
         }
 
-        /* التحميل */
-        .loading {
-            display: inline-block;
-            width: 20px;
-            height: 20px;
-            border: 3px solid var(--light-color);
-            border-top-color: var(--secondary-color);
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
+        /* نافذة تصدير PDF */
+        .pdf-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
         }
 
-        @keyframes spin {
-            to { transform: rotate(360deg); }
+        .pdf-modal.show {
+            display: flex;
+        }
+
+        .pdf-modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: var(--shadow);
+        }
+
+        .pdf-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .pdf-modal-header h3 {
+            color: var(--primary-color);
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-light);
+        }
+
+        .pdf-options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .pdf-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .pdf-option input[type="radio"] {
+            width: 20px;
+            height: 20px;
         }
 
         /* Responsive Design */
@@ -497,11 +552,11 @@
                         <select id="subject" class="form-control" required>
                             <option value="">اختر المادة</option>
                             <option value="math">الرياضيات</option>
-                            <option value="science">فيزياء</option>
+                            <option value="science">العلوم</option>
                             <option value="arabic">اللغة العربية</option>
                             <option value="english">اللغة الإنجليزية</option>
-                            <option value="history">كيمياء</option>
-                            <option value="geography">احياء</option>
+                            <option value="history">التاريخ</option>
+                            <option value="geography">الجغرافيا</option>
                             <option value="religion">التربية الإسلامية</option>
                         </select>
                     </div>
@@ -551,11 +606,11 @@
             <div class="filters">
                 <button class="filter-btn active" data-filter="all">الكل</button>
                 <button class="filter-btn" data-filter="math">الرياضيات</button>
-                <button class="filter-btn" data-filter="science">فيزياء</button>
+                <button class="filter-btn" data-filter="science">العلوم</button>
                 <button class="filter-btn" data-filter="arabic">العربية</button>
                 <button class="filter-btn" data-filter="english">الإنجليزية</button>
-                <button class="filter-btn" data-filter="history">كيمياء</button>
-                <button class="filter-btn" data-filter="geography">احياء</button>
+                <button class="filter-btn" data-filter="history">التاريخ</button>
+                <button class="filter-btn" data-filter="geography">الجغرافيا</button>
                 <button class="filter-btn" data-filter="religion">التربية الإسلامية</button>
                 <button class="filter-btn" data-filter="recent">الأحدث</button>
                 <button class="filter-btn" data-filter="oldest">الأقدم</button>
@@ -579,12 +634,45 @@
         </section>
     </main>
 
+    <!-- نافذة تصدير PDF -->
+    <div id="pdfModal" class="pdf-modal">
+        <div class="pdf-modal-content">
+            <div class="pdf-modal-header">
+                <h3><i class="fas fa-file-pdf"></i> تصدير إلى PDF</h3>
+                <button class="close-modal" onclick="closePdfModal()">&times;</button>
+            </div>
+            <div class="pdf-options">
+                <div class="pdf-option">
+                    <input type="radio" id="pdfAll" name="pdfOption" value="all" checked>
+                    <label for="pdfAll">جميع الدرجات</label>
+                </div>
+                <div class="pdf-option">
+                    <input type="radio" id="pdfSubject" name="pdfOption" value="subject">
+                    <label for="pdfSubject">درجات مادة محددة</label>
+                    <select id="pdfSubjectSelect" class="form-control" style="width: 200px;" disabled>
+                        <option value="math">الرياضيات</option>
+                        <option value="science">العلوم</option>
+                        <option value="arabic">اللغة العربية</option>
+                        <option value="english">اللغة الإنجليزية</option>
+                        <option value="history">التاريخ</option>
+                        <option value="geography">الجغرافيا</option>
+                        <option value="religion">التربية الإسلامية</option>
+                    </select>
+                </div>
+                <div class="pdf-option">
+                    <input type="checkbox" id="includeStats" checked>
+                    <label for="includeStats">تضمين الإحصائيات</label>
+                </div>
+                <button id="generatePdf" class="btn btn-success" style="width: 100%;">
+                    <i class="fas fa-download"></i> إنشاء وتحميل PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- إشعارات -->
     <div id="notification" class="notification"></div>
 
-    <!-- مكتبة jsPDF لتصدير PDF -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
@@ -597,54 +685,39 @@
 
         // أسماء المواد
         const subjects = {
-            math: { name: 'الرياضيات', color: 'math' },
-            science: { name: 'فيزياء', color: 'science' },
-            arabic: { name: 'اللغة العربية', color: 'arabic' },
-            english: { name: 'اللغة الإنجليزية', color: 'english' },
-            history: { name: 'كيمياء', color: 'history' },
-            geography: { name: 'احياء', color: 'geography' },
-            religion: { name: 'التربية الإسلامية', color: 'religion' }
+            math: { name: 'الرياضيات', color: 'math', hex: '#1976d2' },
+            science: { name: 'العلوم', color: 'science', hex: '#388e3c' },
+            arabic: { name: 'اللغة العربية', color: 'arabic', hex: '#f57c00' },
+            english: { name: 'اللغة الإنجليزية', color: 'english', hex: '#7b1fa2' },
+            history: { name: 'التاريخ', color: 'history', hex: '#00796b' },
+            geography: { name: 'الجغرافيا', color: 'geography', hex: '#ff8f00' },
+            religion: { name: 'التربية الإسلامية', color: 'religion', hex: '#c2185b' }
         };
 
         // تهيئة التطبيق
         document.addEventListener('DOMContentLoaded', function() {
-            // تعيين التاريخ الحالي كقيمة افتراضية
             document.getElementById('date').valueAsDate = new Date();
-            
-            // تحميل الدرجات من التخزين المحلي
             loadGrades();
-            
-            // تحديث الإحصائيات
             updateStats();
-            
-            // تهيئة الأحداث
             initializeEvents();
         });
 
         // تهيئة الأحداث
         function initializeEvents() {
-            // إضافة درجة جديدة
             document.getElementById('gradeForm').addEventListener('submit', function(e) {
                 e.preventDefault();
                 addGrade();
             });
 
-            // مسح النموذج
             document.getElementById('clearForm').addEventListener('click', clearForm);
-
-            // تصدير إلى PDF
-            document.getElementById('exportPdf').addEventListener('click', exportToPDF);
-
-            // تبديل طريقة العرض
+            document.getElementById('exportPdf').addEventListener('click', openPdfModal);
             document.getElementById('toggleView').addEventListener('click', toggleView);
 
-            // البحث
             document.getElementById('searchInput').addEventListener('input', function(e) {
                 currentSearch = e.target.value.toLowerCase();
                 displayGrades();
             });
 
-            // الفلاتر
             document.querySelectorAll('.filter-btn').forEach(btn => {
                 btn.addEventListener('click', function() {
                     document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
@@ -653,6 +726,17 @@
                     displayGrades();
                 });
             });
+
+            // أحداث نافذة PDF
+            document.getElementById('pdfAll').addEventListener('change', function() {
+                document.getElementById('pdfSubjectSelect').disabled = true;
+            });
+
+            document.getElementById('pdfSubject').addEventListener('change', function() {
+                document.getElementById('pdfSubjectSelect').disabled = false;
+            });
+
+            document.getElementById('generatePdf').addEventListener('click', generatePDF);
         }
 
         // إضافة درجة جديدة
@@ -771,7 +855,6 @@
                 return true;
             });
 
-            // الترتيب
             if (currentFilter === 'recent') {
                 filteredGrades.sort((a, b) => new Date(b.date) - new Date(a.date));
             } else if (currentFilter === 'oldest') {
@@ -820,7 +903,7 @@
 
             gradesList.forEach(grade => {
                 const subjectInfo = subjects[grade.subject];
-                const percentageColor = grade.percentage >= 90 ? 'green' : grade.percentage >= 70 ? 'orange' : 'red';
+                const percentageColor = grade.percentage >= 90 ? '#27ae60' : grade.percentage >= 70 ? '#f39c12' : '#e74c3c';
                 
                 html += `
                     <tr>
@@ -936,7 +1019,7 @@
                 const subjectInfo = subjects[subject];
                 
                 html += `
-                    <div style="background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+                    <div style="background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); border-right: 4px solid ${subjectInfo.hex}">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                             <span class="subject-badge ${subjectInfo.color}">${subjectInfo.name}</span>
                             <span>${stat.count} درجة</span>
@@ -990,74 +1073,248 @@
             document.getElementById('date').valueAsDate = new Date();
         }
 
-        // تصدير إلى PDF
-        function exportToPDF() {
+        // فتح نافذة PDF
+        function openPdfModal() {
             if (grades.length === 0) {
                 showNotification('لا توجد درجات لتصديرها', 'warning');
                 return;
             }
+            document.getElementById('pdfModal').classList.add('show');
+        }
 
-            const { jsPDF } = window.jspdf;
-            const doc = new jsPDF();
+        // إغلاق نافذة PDF
+        function closePdfModal() {
+            document.getElementById('pdfModal').classList.remove('show');
+        }
+
+        // إنشاء PDF
+        function generatePDF() {
+            const pdfOption = document.querySelector('input[name="pdfOption"]:checked').value;
+            const includeStats = document.getElementById('includeStats').checked;
+            const selectedSubject = document.getElementById('pdfSubjectSelect').value;
             
+            // تحميل مكتبة jsPDF ديناميكياً
+            if (typeof window.jspdf === 'undefined') {
+                loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', function() {
+                    createPDF(pdfOption, includeStats, selectedSubject);
+                });
+            } else {
+                createPDF(pdfOption, includeStats, selectedSubject);
+            }
+        }
+
+        // تحميل سكريبت ديناميكي
+        function loadScript(src, callback) {
+            const script = document.createElement('script');
+            script.src = src;
+            script.onload = callback;
+            document.head.appendChild(script);
+        }
+
+        // إنشاء PDF مع دعم اللغة العربية
+        function createPDF(pdfOption, includeStats, selectedSubject) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({
+                orientation: 'portrait',
+                unit: 'mm',
+                format: 'a4'
+            });
+
+            // تصفية الدرجات حسب الاختيار
+            let gradesToExport = grades;
+            let title = "كشف الدرجات الدراسية";
+            
+            if (pdfOption === 'subject') {
+                gradesToExport = grades.filter(grade => grade.subject === selectedSubject);
+                const subjectName = subjects[selectedSubject].name;
+                title = `كشف درجات مادة ${subjectName}`;
+            }
+
+            // ترتيب حسب التاريخ
+            gradesToExport.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+            // إعداد الصفحة
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const margin = 15;
+            let yPos = margin;
+
+            // عنوان التقرير
             doc.setFontSize(20);
             doc.setTextColor(44, 62, 80);
-            doc.text('كشف الدرجات الدراسية', 105, 15, null, null, 'center');
-            
+            doc.text(title, pageWidth / 2, yPos, { align: 'center' });
+            yPos += 10;
+
+            // تاريخ التصدير
             doc.setFontSize(12);
             doc.setTextColor(127, 140, 141);
-            doc.text(`تاريخ التصدير: ${new Date().toLocaleDateString('ar-SA')}`, 105, 25, null, null, 'center');
-            
-            let y = 40;
+            doc.text(`تاريخ التصدير: ${new Date().toLocaleDateString('ar-SA')}`, pageWidth / 2, yPos, { align: 'center' });
+            yPos += 15;
+
+            // رأس الجدول
             doc.setFontSize(11);
-            doc.setTextColor(0, 0, 0);
-            
-            doc.setFillColor(44, 62, 80);
             doc.setTextColor(255, 255, 255);
-            doc.rect(10, y, 190, 10, 'F');
-            doc.text('المادة', 195, y + 7, null, null, 'right');
-            doc.text('الدرجة', 150, y + 7);
-            doc.text('النسبة%', 110, y + 7);
-            doc.text('التاريخ', 60, y + 7);
+            doc.setFillColor(44, 62, 80);
+            doc.rect(margin, yPos, pageWidth - (margin * 2), 8, 'F');
             
-            y += 10;
+            doc.text('المادة', margin + 5, yPos + 6);
+            doc.text('الدرجة', margin + 40, yPos + 6);
+            doc.text('النسبة', margin + 70, yPos + 6);
+            doc.text('التاريخ', margin + 100, yPos + 6);
+            doc.text('الوصف', margin + 140, yPos + 6);
+            
+            yPos += 12;
+
+            // بيانات الجدول
             doc.setTextColor(0, 0, 0);
-            
-            grades.forEach((grade, index) => {
-                if (index % 20 === 0 && index > 0) {
-                    doc.addPage();
-                    y = 20;
-                }
-                
-                const subjectName = subjects[grade.subject]?.name || grade.subject;
-                doc.text(subjectName, 195, y + 7, null, null, 'right');
-                doc.text(`${grade.grade}/${grade.outOf}`, 150, y + 7);
-                doc.text(`${grade.percentage.toFixed(1)}%`, 110, y + 7);
-                doc.text(formatDate(grade.date), 60, y + 7);
-                
-                y += 10;
-            });
-            
-            y += 10;
-            doc.setFontSize(12);
-            doc.setTextColor(44, 62, 80);
-            doc.text('الإحصائيات:', 15, y);
-            y += 10;
-            
             doc.setFontSize(10);
-            doc.setTextColor(0, 0, 0);
-            doc.text(`العدد الإجمالي للدرجات: ${grades.length}`, 15, y);
-            y += 7;
             
-            if (grades.length > 0) {
-                const total = grades.reduce((sum, grade) => sum + grade.percentage, 0);
-                const average = total / grades.length;
-                doc.text(`المعدل العام: ${average.toFixed(2)}%`, 15, y);
+            gradesToExport.forEach((grade, index) => {
+                // التحقق إذا كانت الصفحة ممتلئة
+                if (yPos > 270) {
+                    doc.addPage();
+                    yPos = margin;
+                }
+
+                const subjectInfo = subjects[grade.subject];
+                const percentageColor = grade.percentage >= 90 ? [39, 174, 96] : 
+                                      grade.percentage >= 70 ? [243, 156, 18] : 
+                                      [231, 76, 60];
+
+                // خلفية متناوبة للصفوف
+                if (index % 2 === 0) {
+                    doc.setFillColor(245, 247, 250);
+                    doc.rect(margin, yPos - 4, pageWidth - (margin * 2), 8, 'F');
+                }
+
+                // اسم المادة مع لونها
+                doc.setTextColor(parseInt(subjectInfo.hex.substr(1, 2), 16),
+                               parseInt(subjectInfo.hex.substr(3, 2), 16),
+                               parseInt(subjectInfo.hex.substr(5, 2), 16));
+                doc.text(subjectInfo.name, margin + 5, yPos);
+                
+                // الدرجة
+                doc.setTextColor(0, 0, 0);
+                doc.text(`${grade.grade} / ${grade.outOf}`, margin + 40, yPos);
+                
+                // النسبة مع لونها
+                doc.setTextColor(percentageColor[0], percentageColor[1], percentageColor[2]);
+                doc.text(`${grade.percentage.toFixed(1)}%`, margin + 70, yPos);
+                
+                // التاريخ
+                doc.setTextColor(0, 0, 0);
+                doc.text(formatDate(grade.date), margin + 100, yPos);
+                
+                // الوصف (مختصر إذا كان طويلاً)
+                const description = grade.description || '-';
+                const maxLength = 20;
+                const shortDescription = description.length > maxLength ? 
+                    description.substring(0, maxLength) + '...' : description;
+                doc.text(shortDescription, margin + 140, yPos);
+                
+                yPos += 10;
+            });
+
+            // الإحصائيات إذا كان مطلوباً
+            if (includeStats && gradesToExport.length > 0) {
+                yPos += 10;
+                
+                doc.setFontSize(14);
+                doc.setTextColor(44, 62, 80);
+                doc.text('الإحصائيات:', margin, yPos);
+                yPos += 8;
+                
+                doc.setFontSize(11);
+                doc.setTextColor(0, 0, 0);
+                
+                if (pdfOption === 'all') {
+                    // إحصائيات عامة
+                    const totalGrades = gradesToExport.length;
+                    const totalPercentage = gradesToExport.reduce((sum, grade) => sum + grade.percentage, 0);
+                    const overallAverage = totalPercentage / totalGrades;
+                    
+                    doc.text(`العدد الإجمالي للدرجات: ${totalGrades}`, margin, yPos);
+                    yPos += 7;
+                    doc.text(`المعدل العام: ${overallAverage.toFixed(2)}%`, margin, yPos);
+                    yPos += 7;
+                    
+                    // إحصائيات المواد
+                    const subjectStats = {};
+                    gradesToExport.forEach(grade => {
+                        if (!subjectStats[grade.subject]) {
+                            subjectStats[grade.subject] = {
+                                count: 0,
+                                total: 0,
+                                grades: []
+                            };
+                        }
+                        subjectStats[grade.subject].count++;
+                        subjectStats[grade.subject].total += grade.percentage;
+                        subjectStats[grade.subject].grades.push(grade.percentage);
+                    });
+                    
+                    yPos += 5;
+                    doc.setFontSize(12);
+                    doc.setTextColor(44, 62, 80);
+                    doc.text('معدل المواد:', margin, yPos);
+                    yPos += 8;
+                    
+                    doc.setFontSize(10);
+                    Object.keys(subjectStats).forEach(subject => {
+                        const stat = subjectStats[subject];
+                        const subjectName = subjects[subject].name;
+                        const average = stat.total / stat.count;
+                        const highest = Math.max(...stat.grades);
+                        const lowest = Math.min(...stat.grades);
+                        
+                        doc.setTextColor(parseInt(subjects[subject].hex.substr(1, 2), 16),
+                                       parseInt(subjects[subject].hex.substr(3, 2), 16),
+                                       parseInt(subjects[subject].hex.substr(5, 2), 16));
+                        doc.text(`${subjectName}: ${average.toFixed(1)}%`, margin, yPos);
+                        
+                        doc.setTextColor(0, 0, 0);
+                        doc.text(`(أعلى: ${highest.toFixed(1)}% - أدنى: ${lowest.toFixed(1)}%)`, margin + 50, yPos);
+                        
+                        yPos += 6;
+                    });
+                } else {
+                    // إحصائيات المادة المحددة
+                    const subjectName = subjects[selectedSubject].name;
+                    const totalGrades = gradesToExport.length;
+                    const totalPercentage = gradesToExport.reduce((sum, grade) => sum + grade.percentage, 0);
+                    const average = totalPercentage / totalGrades;
+                    const highest = Math.max(...gradesToExport.map(g => g.percentage));
+                    const lowest = Math.min(...gradesToExport.map(g => g.percentage));
+                    
+                    doc.text(`عدد درجات ${subjectName}: ${totalGrades}`, margin, yPos);
+                    yPos += 7;
+                    doc.text(`معدل ${subjectName}: ${average.toFixed(2)}%`, margin, yPos);
+                    yPos += 7;
+                    doc.text(`أعلى درجة: ${highest.toFixed(1)}%`, margin, yPos);
+                    yPos += 7;
+                    doc.text(`أدنى درجة: ${lowest.toFixed(1)}%`, margin, yPos);
+                }
             }
+
+            // تذييل الصفحة
+            const totalPages = doc.internal.getNumberOfPages();
+            for (let i = 1; i <= totalPages; i++) {
+                doc.setPage(i);
+                doc.setFontSize(8);
+                doc.setTextColor(127, 140, 141);
+                doc.text(`الصفحة ${i} من ${totalPages}`, pageWidth / 2, 290, { align: 'center' });
+                doc.text('تم الإنشاء بواسطة تطبيق "درجاتي"', pageWidth / 2, 295, { align: 'center' });
+            }
+
+            // حفظ الملف
+            const fileName = pdfOption === 'all' ? 
+                `درجاتي_${new Date().toISOString().split('T')[0]}.pdf` :
+                `${subjects[selectedSubject].name}_درجات_${new Date().toISOString().split('T')[0]}.pdf`;
             
-            doc.save(`درجاتي_${new Date().toISOString().split('T')[0]}.pdf`);
+            doc.save(fileName);
             
-            showNotification('تم تصدير PDF بنجاح', 'success');
+            // إغلاق النافذة وإظهار الإشعار
+            closePdfModal();
+            showNotification('تم إنشاء وتحميل ملف PDF بنجاح', 'success');
         }
 
         // تنسيق التاريخ
